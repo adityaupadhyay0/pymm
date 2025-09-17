@@ -1,0 +1,528 @@
+to do 
+
+# PyHMM: High-Performance Markov and Hidden Markov Modeling Library - Todo List
+
+## Phase 1: Project Setup & Foundation (Week 1-2)
+
+### 1.1 Environment Setup
+- [ ] Set up development environment (C++17/20 compiler, Python 3.11+)
+- [ ] Install dependencies:
+  - [ ] Eigen library for linear algebra
+  - [ ] pybind11 for Python bindings
+  - [ ] OpenMP for parallelization
+  - [ ] CMake for build system
+  - [ ] pytest for Python testing
+  - [ ] Google Test for C++ testing
+- [ ] Create project directory structure
+- [ ] Initialize git repository with appropriate .gitignore
+- [ ] Set up CMakeLists.txt for cross-platform building
+
+### 1.2 Core Project Structure
+```
+PyHMM/
+├── cpp_core/
+│   ├── include/
+│   │   ├── MarkovModel.hpp
+│   │   ├── HiddenMarkovModel.hpp
+│   │   ├── utils.hpp
+│   │   └── types.hpp
+│   └── src/
+│       ├── MarkovModel.cpp
+│       ├── HiddenMarkovModel.cpp
+│       └── utils.cpp
+├── python_api/
+│   ├── bindings.cpp
+│   └── __init__.py
+├── examples/
+├── tests/
+│   ├── cpp_tests/
+│   └── python_tests/
+├── datasets/
+├── docs/
+├── CMakeLists.txt
+└── setup.py
+```
+
+### 1.3 Basic Documentation
+- [ ] Create README.md with project overview
+- [ ] Set up basic documentation structure
+- [ ] Define coding standards and conventions
+
+## Phase 2: Core C++ Implementation (Week 3-6)
+
+### 2.1 Base Classes and Utilities
+- [ ] **types.hpp**: Define common types
+  ```cpp
+  using Matrix = Eigen::MatrixXd;
+  using Vector = Eigen::VectorXd;
+  using StateSequence = std::vector<int>;
+  using ObservationSequence = std::vector<int>;
+  ```
+
+- [ ] **utils.hpp/cpp**: Implement utility functions
+  - [ ] Matrix normalization (row-wise, column-wise)
+  - [ ] Log-sum-exp for numerical stability
+  - [ ] Random number generation utilities
+  - [ ] Matrix I/O operations (save/load)
+  - [ ] Logging utilities
+
+### 2.2 Markov Model Implementation
+- [ ] **MarkovModel.hpp**: Define class interface
+  ```cpp
+  class MarkovModel {
+  private:
+      Matrix transition_matrix_;
+      Vector initial_distribution_;
+      std::vector<std::string> state_names_;
+      
+  public:
+      MarkovModel(int num_states);
+      void setTransitionMatrix(const Matrix& matrix);
+      void setInitialDistribution(const Vector& dist);
+      Vector getStationaryDistribution() const;
+      StateSequence simulate(int length, int seed = -1) const;
+      StateSequence predictSequence(int current_state, int steps) const;
+      double getTransitionProbability(int from, int to) const;
+      void normalizeTransitions();
+      bool isValid() const;
+  };
+  ```
+
+- [ ] **MarkovModel.cpp**: Implement core functionality
+  - [ ] Constructor with validation
+  - [ ] Transition matrix operations
+  - [ ] Stationary distribution computation (eigenvalue method)
+  - [ ] Sequence simulation using random sampling
+  - [ ] N-step prediction algorithms
+  - [ ] Matrix validation and normalization
+
+### 2.3 Hidden Markov Model Implementation
+- [ ] **HiddenMarkovModel.hpp**: Define class interface
+  ```cpp
+  class HiddenMarkovModel {
+  private:
+      Matrix transition_matrix_;      // A: hidden state transitions
+      Matrix emission_matrix_;        // B: observation probabilities
+      Vector initial_distribution_;   // π: initial state distribution
+      std::vector<std::string> hidden_state_names_;
+      std::vector<std::string> observation_names_;
+      
+  public:
+      HiddenMarkovModel(int num_hidden_states, int num_observations);
+      
+      // Core HMM algorithms
+      double forward(const ObservationSequence& observations, Matrix& alpha) const;
+      double backward(const ObservationSequence& observations, Matrix& beta) const;
+      StateSequence viterbi(const ObservationSequence& observations) const;
+      double logLikelihood(const ObservationSequence& observations) const;
+      
+      // Training
+      void trainBaumWelch(const std::vector<ObservationSequence>& sequences, 
+                         int max_iterations = 100, double tolerance = 1e-6);
+      void initializeRandom(int seed = -1);
+      void initializeUniform();
+      void initializeFromData(const std::vector<ObservationSequence>& sequences);
+      
+      // Getters/Setters
+      void setTransitionMatrix(const Matrix& matrix);
+      void setEmissionMatrix(const Matrix& matrix);
+      void setInitialDistribution(const Vector& dist);
+      Matrix getTransitionMatrix() const;
+      Matrix getEmissionMatrix() const;
+      Vector getInitialDistribution() const;
+  };
+  ```
+
+- [ ] **HiddenMarkovModel.cpp**: Implement algorithms
+  - [ ] Forward algorithm with scaling
+  - [ ] Backward algorithm with scaling  
+  - [ ] Viterbi algorithm for most likely state sequence
+  - [ ] Baum-Welch EM training algorithm
+  - [ ] Multiple initialization strategies
+  - [ ] Convergence checking and early stopping
+
+### 2.4 Advanced Features
+- [ ] **GaussianHMM class**: Continuous observation support
+  - [ ] Multivariate Gaussian emissions
+  - [ ] Parameter estimation for means and covariances
+  - [ ] Likelihood computation for continuous data
+
+- [ ] **Parallelization**: OpenMP integration
+  - [ ] Parallel forward/backward for multiple sequences
+  - [ ] Parallel Baum-Welch training
+  - [ ] Thread-safe random number generation
+
+### 2.5 Advanced Model Types (Core Implementation)
+- [ ] **HierarchicalHMM class**: Multi-level state modeling
+  ```cpp
+  class HierarchicalHMM {
+  private:
+      std::vector<HiddenMarkovModel> level_models_;
+      Matrix level_transition_matrix_;  // transitions between levels
+      std::vector<int> level_mapping_;  // state-to-level mapping
+      
+  public:
+      HierarchicalHMM(const std::vector<int>& states_per_level);
+      
+      // Core algorithms adapted for hierarchy
+      double hierarchicalForward(const ObservationSequence& observations, 
+                                std::vector<Matrix>& alpha_levels) const;
+      StateSequence hierarchicalViterbi(const ObservationSequence& observations) const;
+      void trainHierarchical(const std::vector<ObservationSequence>& sequences);
+      
+      // Level management
+      void setLevelModel(int level, const HiddenMarkovModel& model);
+      HiddenMarkovModel& getLevelModel(int level);
+      int getStateLevel(int state) const;
+      std::vector<int> getHierarchicalPath(const StateSequence& states) const;
+  };
+  ```
+
+- [ ] **FactorialHMM class**: Multiple independent state chains
+  ```cpp
+  class FactorialHMM {
+  private:
+      std::vector<HiddenMarkovModel> chain_models_;
+      std::vector<Matrix> chain_emission_weights_;  // how each chain contributes to observations
+      Matrix combined_emission_matrix_;
+      
+  public:
+      FactorialHMM(const std::vector<int>& states_per_chain, int num_observations);
+      
+      // Factorial algorithms
+      double factorialForward(const ObservationSequence& observations,
+                             std::vector<Matrix>& chain_alphas) const;
+      std::vector<StateSequence> factorialViterbi(const ObservationSequence& observations) const;
+      void trainFactorial(const std::vector<ObservationSequence>& sequences);
+      
+      // Chain management
+      void setChainModel(int chain, const HiddenMarkovModel& model);
+      void setChainEmissionWeights(int chain, const Matrix& weights);
+      HiddenMarkovModel& getChainModel(int chain);
+      int getNumChains() const;
+      
+      // Combined state space utilities
+      int combineStates(const std::vector<int>& chain_states) const;
+      std::vector<int> separateStates(int combined_state) const;
+  };
+  ```
+
+- [ ] **InputOutputHMM class**: Conditional models with external inputs
+  ```cpp
+  class InputOutputHMM {
+  private:
+      Matrix transition_base_matrix_;        // base transition probabilities
+      std::vector<Matrix> input_transition_modifiers_;  // input-dependent modifications
+      Matrix emission_matrix_;
+      Vector initial_distribution_;
+      std::vector<std::string> input_names_;
+      
+  public:
+      InputOutputHMM(int num_hidden_states, int num_observations, int num_inputs);
+      
+      // Input-dependent algorithms
+      double conditionalForward(const ObservationSequence& observations,
+                               const std::vector<int>& input_sequence,
+                               Matrix& alpha) const;
+      StateSequence conditionalViterbi(const ObservationSequence& observations,
+                                     const std::vector<int>& input_sequence) const;
+      void trainConditional(const std::vector<ObservationSequence>& observation_sequences,
+                           const std::vector<std::vector<int>>& input_sequences);
+      
+      // Input handling
+      void setInputTransitionModifier(int input, const Matrix& modifier);
+      Matrix getEffectiveTransitionMatrix(int input) const;
+      double predict(const ObservationSequence& observations,
+                    const std::vector<int>& input_sequence,
+                    int next_input) const;
+  };
+  ```
+
+- [ ] **AutoregressiveHMM class**: HMM with memory of previous observations
+  ```cpp
+  class AutoregressiveHMM : public HiddenMarkovModel {
+  private:
+      int memory_order_;  // how many previous observations to consider
+      std::vector<Matrix> memory_emission_matrices_;  // emission matrices for different histories
+      
+  public:
+      AutoregressiveHMM(int num_hidden_states, int num_observations, int memory_order);
+      
+      // Autoregressive algorithms
+      double autoregressiveForward(const ObservationSequence& observations, Matrix& alpha) const;
+      StateSequence autoregressiveViterbi(const ObservationSequence& observations) const;
+      void trainAutoregressive(const std::vector<ObservationSequence>& sequences);
+      
+      // Memory management
+      void setMemoryEmissionMatrix(const std::vector<int>& history, const Matrix& matrix);
+      Matrix getEffectiveEmissionMatrix(const std::vector<int>& history) const;
+      int getMemoryOrder() const;
+  };
+  ```
+
+- [ ] **SemiMarkovModel class**: Variable duration states
+  ```cpp
+  class SemiMarkovModel {
+  private:
+      Matrix state_transition_matrix_;
+      Matrix emission_matrix_;
+      Vector initial_distribution_;
+      std::vector<std::vector<double>> duration_distributions_;  // duration probabilities for each state
+      int max_duration_;
+      
+  public:
+      SemiMarkovModel(int num_states, int num_observations, int max_duration);
+      
+      // Semi-Markov algorithms (more complex due to duration modeling)
+      double semiMarkovForward(const ObservationSequence& observations,
+                              std::vector<Matrix>& alpha_duration) const;
+      StateSequence semiMarkovViterbi(const ObservationSequence& observations) const;
+      void trainSemiMarkov(const std::vector<ObservationSequence>& sequences);
+      
+      // Duration modeling
+      void setDurationDistribution(int state, const std::vector<double>& distribution);
+      std::vector<double> getDurationDistribution(int state) const;
+      double getDurationProbability(int state, int duration) const;
+      StateSequence simulateWithDurations(int sequence_length) const;
+  };
+  ```
+
+- [ ] **MixtureHMM class**: Mixture of multiple HMMs
+  ```cpp
+  class MixtureHMM {
+  private:
+      std::vector<HiddenMarkovModel> component_models_;
+      Vector mixture_weights_;
+      
+  public:
+      MixtureHMM(int num_components);
+      
+      // Mixture algorithms
+      double mixtureLogLikelihood(const ObservationSequence& observations) const;
+      std::vector<double> componentPosteriors(const ObservationSequence& observations) const;
+      int selectBestComponent(const ObservationSequence& observations) const;
+      void trainMixture(const std::vector<ObservationSequence>& sequences, int max_iterations = 100);
+      
+      // Component management
+      void addComponent(const HiddenMarkovModel& model, double weight);
+      void setMixtureWeights(const Vector& weights);
+      HiddenMarkovModel& getComponent(int index);
+      Vector getMixtureWeights() const;
+      int getNumComponents() const;
+  };
+  ```
+
+## Phase 3: Python API Development (Week 7-8)
+
+### 3.1 Pybind11 Bindings
+- [ ] **bindings.cpp**: Create Python wrappers
+  ```cpp
+  PYBIND11_MODULE(pyhmm_core, m) {
+      py::class_<MarkovModel>(m, "MarkovModel")
+          .def(py::init<int>())
+          .def("set_transition_matrix", &MarkovModel::setTransitionMatrix)
+          .def("get_stationary_distribution", &MarkovModel::getStationaryDistribution)
+          .def("simulate", &MarkovModel::simulate, 
+               py::arg("length"), py::arg("seed") = -1)
+          // ... more bindings
+  }
+  ```
+
+- [ ] Handle numpy array conversions seamlessly
+- [ ] Implement proper exception handling and error messages
+- [ ] Add docstrings for all Python-exposed methods
+
+### 3.2 Python Package Structure
+- [ ] **pyhmm/__init__.py**: Main package interface
+  ```python
+  from .pyhmm_core import MarkovModel as _MarkovModel, HiddenMarkovModel as _HiddenMarkovModel
+  from .visualization import plot_transition_matrix, plot_state_sequence
+  from .utils import load_dataset, preprocess_sequences
+  
+  class MarkovModel(_MarkovModel):
+      """High-level Python wrapper with additional functionality"""
+      def __init__(self, states=None, transition_matrix=None):
+          # Enhanced constructor with pandas/numpy integration
+  ```
+
+- [ ] **pyhmm/visualization.py**: Plotting utilities
+  - [ ] Transition matrix heatmaps (matplotlib/seaborn)
+  - [ ] State sequence timeline plots
+  - [ ] Likelihood convergence plots
+  - [ ] Model comparison visualizations
+
+- [ ] **pyhmm/utils.py**: Data handling utilities
+  - [ ] Dataset loading from CSV/JSON
+  - [ ] Sequence preprocessing and validation
+  - [ ] Train/test split utilities
+  - [ ] Cross-validation helpers
+
+### 3.3 ML Integration Features
+- [ ] **pyhmm/features.py**: Feature extraction
+  - [ ] Extract HMM likelihood as features for downstream ML
+  - [ ] Hidden state posterior probabilities as features
+  - [ ] Sequence summary statistics
+
+- [ ] **pyhmm/anomaly.py**: Anomaly detection
+  - [ ] Threshold-based anomaly detection using likelihood
+  - [ ] Sliding window anomaly detection
+  - [ ] Batch anomaly scoring
+
+## Phase 4: Testing & Quality Assurance (Week 9-10)
+
+### 4.1 C++ Unit Tests
+- [ ] **test_markov.cpp**: Test Markov model functionality
+  - [ ] Transition matrix validation
+  - [ ] Stationary distribution accuracy
+  - [ ] Simulation consistency
+  - [ ] Edge cases and error handling
+
+- [ ] **test_hmm.cpp**: Test HMM algorithms
+  - [ ] Forward-backward algorithm correctness
+  - [ ] Viterbi algorithm accuracy
+  - [ ] Baum-Welch convergence
+  - [ ] Parameter estimation validation
+
+- [ ] **test_utils.cpp**: Test utility functions
+  - [ ] Matrix operations
+  - [ ] Numerical stability functions
+  - [ ] I/O operations
+
+### 4.2 Python Unit Tests
+- [ ] **test_python_api.py**: Test Python bindings
+  - [ ] All Python methods work correctly
+  - [ ] Numpy array conversions
+  - [ ] Exception handling
+  - [ ] Memory management
+
+- [ ] **test_integration.py**: Integration tests
+  - [ ] End-to-end workflow testing
+  - [ ] Large dataset handling
+  - [ ] Performance benchmarks
+
+### 4.3 Performance Testing
+- [ ] **benchmark.py**: Performance comparison
+  - [ ] Speed comparison with scikit-learn HMM
+  - [ ] Memory usage profiling
+  - [ ] Scalability tests with varying sequence lengths
+  - [ ] Parallel processing efficiency
+
+## Phase 5: Real-World Applications (Week 11-12)
+
+### 5.1 Dataset Acquisition and Preparation
+- [ ] **Speech Recognition Dataset**
+  - [ ] Download phoneme sequence dataset
+  - [ ] Preprocess and create observation sequences
+  - [ ] Create train/test splits
+
+- [ ] **Stock Market Dataset**
+  - [ ] Collect historical price data (Yahoo Finance API)
+  - [ ] Engineer technical indicators as observations
+  - [ ] Define market regimes as hidden states
+
+- [ ] **Human Activity Recognition Dataset**
+  - [ ] Use UCI HAR dataset or similar
+  - [ ] Process sensor readings into discrete observations
+  - [ ] Map activities to hidden states
+
+### 5.2 Example Applications
+- [ ] **examples/speech_recognition_example.ipynb**
+  - [ ] Load and preprocess speech data
+  - [ ] Train HMM on phoneme sequences
+  - [ ] Evaluate recognition accuracy
+  - [ ] Visualize results
+
+- [ ] **examples/stock_market_example.ipynb**
+  - [ ] Load financial time series data
+  - [ ] Train HMM to detect market regimes
+  - [ ] Predict future market states
+  - [ ] Compare with traditional technical analysis
+
+- [ ] **examples/activity_recognition_example.ipynb**
+  - [ ] Process wearable sensor data
+  - [ ] Train HMM for activity classification
+  - [ ] Real-time activity prediction
+  - [ ] Accuracy evaluation
+
+### 5.3 Command-Line Interface
+- [ ] **cli.py**: Command-line interface
+  ```bash
+  pyhmm train --dataset speech.csv --model hmm --states 5 --output model.json
+  pyhmm predict --model model.json --sequence test_sequence.csv
+  pyhmm simulate --model model.json --length 100 --output simulation.csv
+  ```
+
+## Phase 6: Documentation & Polish (Week 13-14)
+
+### 6.1 Comprehensive Documentation
+- [ ] **API Documentation**: Full docstrings and examples
+- [ ] **User Guide**: Getting started, tutorials, best practices
+- [ ] **Theory Guide**: Mathematical background, algorithm explanations
+- [ ] **Performance Guide**: Optimization tips, scalability advice
+
+### 6.2 Example Gallery
+- [ ] **Jupyter Notebooks**: Interactive tutorials
+- [ ] **Code Examples**: Stand-alone Python scripts
+- [ ] **Visualization Gallery**: Showcase of plotting capabilities
+
+### 6.3 Packaging and Distribution
+- [ ] **setup.py**: Python package configuration
+- [ ] **PyPI preparation**: Package metadata, requirements
+- [ ] **Conda package**: Alternative distribution method
+- [ ] **Docker container**: Containerized environment
+
+## Phase 7: Advanced Features (Week 15-16) - Optional
+
+### 7.1 GPU Acceleration (Optional)
+- [ ] **CUDA implementation**: GPU-accelerated forward/backward
+- [ ] **cuBLAS integration**: Optimized matrix operations
+- [ ] **Memory management**: Efficient GPU memory usage
+
+### 7.2 Web Interface (Optional)
+- [ ] **Dash/Flask app**: Interactive web interface
+- [ ] **Model training UI**: Web-based model configuration
+- [ ] **Visualization dashboard**: Interactive plots and charts
+
+## Deliverables Checklist
+
+### Code Quality
+- [ ] All code follows consistent style guidelines
+- [ ] Comprehensive test coverage (>90%)
+- [ ] Memory leak free (valgrind/sanitizers)
+- [ ] Thread-safe implementations
+- [ ] Proper error handling and validation
+
+### Performance
+- [ ] Benchmarked against existing implementations
+- [ ] Scalable to large datasets (millions of observations)
+- [ ] Efficient memory usage
+- [ ] Parallel processing where beneficial
+
+### Documentation
+- [ ] Complete API documentation
+- [ ] Mathematical explanations
+- [ ] Working examples for all major features
+- [ ] Performance characteristics documented
+
+### Real-World Validation
+- [ ] At least 3 different application domains
+- [ ] Quantitative performance evaluation
+- [ ] Comparison with alternative approaches
+- [ ] Publication-quality results and visualizations
+
+## Success Metrics
+
+1. **Technical Excellence**: Clean, efficient, well-tested code
+2. **Performance**: Competitive speed and memory usage
+3. **Usability**: Intuitive Python API with good documentation
+4. **Real-World Applicability**: Demonstrated on actual datasets
+5. **Extensibility**: Modular design allowing easy feature addition
+
+This project, when completed, will demonstrate:
+- Advanced C++ programming skills
+- Python/C++ integration expertise
+- Machine learning algorithm implementation
+- Software engineering best practices
+- Real-world problem-solving capabilities
+
+**Estimated Total Timeline**: 14-16 weeks for full implementation
