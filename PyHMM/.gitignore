@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+pip-selfcheck.json
+*.egg-info/
+dist/
+build/
+
+# C++
+*.o
+*.so
+*.a
+*.out
+*.exe
+*.dll
+*.lib
+*.ncb
+*.suo
+*.sdf
+*.opensdf
+*.plg
+*.opt
+*.ilk
+*.pdb
+*.ipdb
+*.pch
+*.i
+*.idb
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+install_manifest.txt
+compile_commands.json
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*~
+
+# Datasets - might be large
+datasets/*
+!datasets/.gitkeep
+
+# Docs build
+docs/_build/
